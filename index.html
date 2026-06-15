@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>インスタアンケート</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', Arial, sans-serif;
+      background: #fff;
+      color: #333;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.6;
+      letter-spacing: 0.06em;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    .header {
+      background: #f9dde4;
+      padding: 36px 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 42px; font-weight: 900; color: #333; line-height: 1.5; }
+
+    .body { padding: 60px 28px 100px; width: 100%; }
+
+    p { margin-bottom: 28px; }
+    p:last-child { margin-bottom: 0; }
+
+    .section { padding: 60px 0; border-bottom: 2px solid #f0f0f0; }
+    .section:last-of-type { border-bottom: none; }
+
+    h2 {
+      font-size: 34px; font-weight: 900;
+      margin: 0 0 32px;
+      border-left: 6px solid #f9dde4;
+      padding-left: 14px;
+      letter-spacing: 0.08em;
+    }
+
+    /* アンケート */
+    .survey-lead {
+      font-size: 28px; font-weight: 700;
+      color: #555; line-height: 1.7;
+      margin-bottom: 32px;
+    }
+    .radio-group { display: flex; flex-direction: column; gap: 12px; }
+    .radio-item {
+      display: flex; align-items: center; gap: 18px;
+      padding: 22px 24px;
+      background: #fff; border-radius: 10px; cursor: pointer;
+      border: 2px solid #eee;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .radio-item:hover { background: #fef0f3; border-color: #f9dde4; }
+    .radio-item.selected { background: #fef0f3; border-color: #e07a90; }
+    .radio-item input[type="radio"] { width: 34px; height: 34px; accent-color: #e07a90; flex-shrink: 0; cursor: pointer; }
+    .radio-label { font-size: 30px; font-weight: 700; color: #333; }
+
+    /* 展開 */
+    .reveal-block {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.7s ease, opacity 0.5s ease;
+    }
+    .reveal-block.show { max-height: 4000px; opacity: 1; }
+
+    /* フロー */
+    .flow { margin: 24px 0; }
+    .flow-step { display: block; font-size: 28px; font-weight: 700; }
+    .flow-arrow { display: block; font-size: 28px; color: #aaa; line-height: 1.8; }
+    .flow-quote {
+      font-size: 26px; line-height: 1.8; margin-top: 28px;
+      padding: 24px 28px;
+      border-left: 6px solid #f9dde4;
+      background: #fff7f9;
+      border-radius: 4px;
+      color: #333;
+    }
+
+    /* リスト */
+    .dot-list { list-style: none; padding: 0; margin: 0; }
+    .dot-list li {
+      font-size: 28px;
+      line-height: 1.8;
+      padding: 10px 0 10px 1.4em;
+      text-indent: -1.4em;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .dot-list li:last-child { border-bottom: none; }
+    .dot-list li::before { content: "・"; }
+
+    .note { font-size: 24px; color: #888; margin-top: 24px; }
+
+    /* フォーム */
+    .form-group { margin-bottom: 64px; }
+    .form-label { font-size: 32px; font-weight: 900; margin-bottom: 20px; }
+    input[type="text"] {
+      width: 100%; padding: 16px 18px;
+      border: 2px solid #ccc; border-radius: 6px;
+      font-size: 28px; font-weight: 700; font-family: inherit; outline: none;
+    }
+    input[type="text"]:focus { border-color: #e07a90; }
+
+    .date-section { display: flex; flex-direction: column; gap: 28px; }
+    .date-block { border: 2px solid #ddd; border-radius: 6px; overflow: hidden; }
+    .date-block-head { background: #f9dde4; padding: 22px 24px; font-size: 32px; font-weight: 900; }
+    .time-grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .time-cell {
+      display: flex; align-items: center; gap: 14px;
+      padding: 28px 22px;
+      border-right: 1px solid #eee; border-bottom: 1px solid #eee; cursor: pointer;
+    }
+    .time-cell:nth-child(2n) { border-right: none; }
+    .time-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .time-cell input[type="checkbox"] { width: 32px; height: 32px; accent-color: #e07a90; cursor: pointer; flex-shrink: 0; }
+    .time-label { font-size: 30px; font-weight: 700; }
+    .time-cell.selected { background: #fef0f3; }
+    .time-cell.selected .time-label { font-weight: 900; color: #e07a90; }
+
+    .submit-btn {
+      display: block; width: 100%; margin-top: 48px; padding: 28px;
+      background: #f9dde4; color: #333; border: none; border-radius: 6px;
+      font-size: 32px; font-weight: 900; cursor: pointer; font-family: inherit;
+    }
+    .submit-btn:hover { background: #f5c8d2; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error-msg { display: none; color: #c00; font-size: 26px; font-weight: 700; margin-top: 12px; }
+
+    #success { display: none; }
+    #success p { font-size: 30px; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<!-- ========== ページ1：アンケート ========== -->
+<div id="page1">
+  <div class="header">
+    <h1>インスタアンケート</h1>
+  </div>
+  <div class="body">
+
+    <!-- 前書き -->
+    <div class="section">
+      <h2>インスタグラム活用に関するアンケート</h2>
+      <p>株式会社axisoneでは、Instagram活用の実態調査を実施しております。</p>
+      <p>いただいたご回答は、より良いサポート体制の構築に活用させていただきます。</p>
+      <p>所要時間は約3分です。ぜひご協力をお願いいたします🙇‍♀️</p>
+    </div>
+
+    <!-- Q1 -->
+    <div class="section">
+      <h2>インスタの活用状況</h2>
+      <p class="survey-lead">インスタを集客媒体として使用していますか？</p>
+      <div class="radio-group" id="q1-group">
+        <label class="radio-item">
+          <input type="radio" name="q1" value="yes" />
+          <span class="radio-label">はい</span>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="q1" value="no" />
+          <span class="radio-label">いいえ</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- フォローQ：はい（テキスト入力） -->
+    <div class="reveal-block" id="followup-yes">
+      <div class="section">
+        <h2>インスタからの流入はどのくらいですか？</h2>
+        <p class="survey-lead">差し支えない範囲で教えていただけると嬉しいです😊</p>
+        <input type="text" id="q2-yes-input" placeholder="例：月に10件程度" />
+      </div>
+    </div>
+
+    <!-- フォローQ：いいえ（ラジオ） -->
+    <div class="reveal-block" id="followup-no">
+      <div class="section">
+        <h2>今後、集客媒体として使用する可能性はございますか？</h2>
+        <div class="radio-group" id="q2-no-group">
+          <label class="radio-item">
+            <input type="radio" name="q2_no" value="はい" />
+            <span class="radio-label">はい</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="q2_no" value="いいえ" />
+            <span class="radio-label">いいえ</span>
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="q2_no" value="わからない" />
+            <span class="radio-label">わからない</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 回答ボタン -->
+    <div class="reveal-block" id="next-btn-area">
+      <div class="section">
+        <button type="button" class="submit-btn" id="next-btn" onclick="goToPage2()">回答する</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ========== ページ2：ご回答ありがとう + 無料アドバイス日程 ========== -->
+<div id="page2" style="display:none;">
+  <div class="header">
+    <h1>ご回答ありがとうございます</h1>
+  </div>
+  <div class="body">
+
+    <div class="section">
+      <h2>無料インスタ運用アドバイスのご案内</h2>
+      <p>アンケートにご協力いただいたお礼として、アカウントに合わせた『無料アドバイス』の日程を調整させていただきます。</p>
+      <p>現在のInstagramの状況を一緒に拝見しながら、集客につながるポイントを具体的にお伝えします。</p>
+      <p>所要時間は45〜60分程度です。下記より日程をご選択ください。</p>
+    </div>
+
+    <div class="section">
+      <h2>お申し込みフォーム</h2>
+      <form id="survey-form" onsubmit="handleSubmit(event)" style="margin-top:48px;">
+        <input type="hidden" id="h-q1" name="q1_answer" />
+        <input type="hidden" id="h-q2" name="q2_answer" />
+        <div class="form-group">
+          <div class="form-label">店舗名（必須）</div>
+          <input type="text" name="store" placeholder="例：リラクゼーションサロン〇〇" required />
+        </div>
+        <div class="form-group">
+          <div class="form-label">お名前（必須）</div>
+          <input type="text" name="name" placeholder="例：山田 太郎" required />
+        </div>
+        <div class="form-group">
+          <div class="form-label">ご希望の日程（複数選択可）</div>
+          <div class="date-section" id="date-section"></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">上記に希望日程がない場合</div>
+          <input type="text" name="other_date" placeholder="例：来週の午前中など" />
+        </div>
+        <div class="form-group">
+          <div class="form-label">役職（必須）</div>
+          <input type="text" name="position" placeholder="例：院長・オーナー・スタッフ など" required />
+        </div>
+        <button type="submit" class="submit-btn" id="submit-btn">この内容で申し込む</button>
+        <div class="error-msg" id="error-msg">送信に失敗しました。お手数ですが、お時間をおいて再度お試しください。</div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ========== サンクス ========== -->
+<div id="success">
+  <div class="header">
+    <h1>ありがとうございます</h1>
+  </div>
+  <div class="body">
+    <div class="section">
+      <p>お申し込みありがとうございます！</p>
+      <p>ご入力いただいた日程を確認のうえ、担当者より改めてご連絡いたします。</p>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  const WEEKDAYS = ['日','月','火','水','木','金','土'];
+  const TIMES = ['12:00','14:00','16:00','18:00'];
+
+  function showReveal(id) {
+    const el = document.getElementById(id);
+    el.classList.add('show');
+    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }
+
+  function hideReveal(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+
+  // Q1選択
+  document.querySelectorAll('#q1-group input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('#q1-group .radio-item').forEach(el => el.classList.remove('selected'));
+      radio.closest('.radio-item').classList.add('selected');
+
+      // リセット
+      hideReveal('next-btn-area');
+      document.getElementById('q2-yes-input').value = '';
+      document.querySelectorAll('#q2-no-group input').forEach(r => {
+        r.checked = false;
+        r.closest('.radio-item').classList.remove('selected');
+      });
+
+      if (radio.value === 'yes') {
+        showReveal('followup-yes');
+        hideReveal('followup-no');
+      } else {
+        showReveal('followup-no');
+        hideReveal('followup-yes');
+      }
+    });
+  });
+
+  // フォローQ：はい → テキスト入力でボタン展開
+  document.getElementById('q2-yes-input').addEventListener('input', function() {
+    if (this.value.trim().length > 0) {
+      showReveal('next-btn-area');
+    } else {
+      hideReveal('next-btn-area');
+    }
+  });
+
+  // フォローQ：いいえ → ラジオ選択でボタン展開
+  document.querySelectorAll('#q2-no-group input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('#q2-no-group .radio-item').forEach(el => el.classList.remove('selected'));
+      radio.closest('.radio-item').classList.add('selected');
+      showReveal('next-btn-area');
+    });
+  });
+
+  // ページ2へ遷移
+  function goToPage2() {
+    const q1 = document.querySelector('#q1-group input[type="radio"]:checked');
+    if (!q1) return;
+
+    let q2Val = '';
+    if (q1.value === 'yes') {
+      q2Val = document.getElementById('q2-yes-input').value.trim();
+      document.getElementById('h-q1').value = 'はい';
+    } else {
+      const q2radio = document.querySelector('#q2-no-group input[type="radio"]:checked');
+      q2Val = q2radio ? q2radio.value : '';
+      document.getElementById('h-q1').value = 'いいえ';
+    }
+    document.getElementById('h-q2').value = q2Val;
+
+    document.getElementById('page1').style.display = 'none';
+    document.getElementById('page2').style.display = 'block';
+    buildDates();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ご参加される方のselectedクラス
+  document.querySelectorAll('#participant-group input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('#participant-group .radio-item').forEach(el => el.classList.remove('selected'));
+      radio.closest('.radio-item').classList.add('selected');
+    });
+  });
+
+  function buildDates() {
+    const container = document.getElementById('date-section');
+    if (container.children.length > 0) return;
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const weekdays = [];
+    let offset = 2;
+    while (weekdays.length < 3) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + offset);
+      offset++;
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      weekdays.push(d);
+    }
+    weekdays.forEach(d => {
+      const label = `${d.getMonth()+1}月${d.getDate()}日（${WEEKDAYS[d.getDay()]}）`;
+      const block = document.createElement('div');
+      block.className = 'date-block';
+      const head = document.createElement('div');
+      head.className = 'date-block-head';
+      head.textContent = label;
+      block.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'time-grid';
+      TIMES.forEach(t => {
+        const cell = document.createElement('label');
+        cell.className = 'time-cell';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.name = 'slot'; cb.value = `${label} ${t}`;
+        cb.addEventListener('change', () => cell.classList.toggle('selected', cb.checked));
+        const lbl = document.createElement('span');
+        lbl.className = 'time-label'; lbl.textContent = t;
+        cell.appendChild(cb); cell.appendChild(lbl);
+        grid.appendChild(cell);
+      });
+      block.appendChild(grid);
+      container.appendChild(block);
+    });
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const slots = [...form.querySelectorAll('input[name="slot"]:checked')].map(el => el.value);
+    if (slots.length === 0 && !form.other_date.value.trim()) {
+      alert('ご希望の日時を1つ以上選択するか、「上記に希望日程がない場合」に入力してください。');
+      return;
+    }
+    const btn = document.getElementById('submit-btn');
+    const errorMsg = document.getElementById('error-msg');
+    btn.disabled = true;
+    errorMsg.style.display = 'none';
+    const payload = {
+      q1_answer: form.q1_answer.value,
+      q2_answer: form.q2_answer.value,
+      store: form.store.value,
+      name: form.name.value,
+      position: form.position.value,
+      slots: slots,
+      other_date: form.other_date.value,
+    };
+    if (typeof google !== 'undefined' && google.script) {
+      google.script.run
+        .withSuccessHandler(showThanks)
+        .withFailureHandler(function() {
+          errorMsg.style.display = 'block';
+          btn.disabled = false;
+        })
+        .saveToSheet(payload);
+    } else {
+      showThanks();
+    }
+  }
+
+  function showThanks() {
+    document.getElementById('page2').style.display = 'none';
+    document.getElementById('success').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
